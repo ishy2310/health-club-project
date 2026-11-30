@@ -6,10 +6,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
 
-class Status(enum.Enum):
+class PTStatus(enum.Enum):
     BOOKED = "booked"
     CANCELLED = "cancelled"
-    COMPLETED = "compeleted"
+    COMPLETED = "completed"
 
 class PTSession(Base):
     __tablename__ = "pt_sessions"
@@ -17,11 +17,11 @@ class PTSession(Base):
     pt_id: Mapped[int] = mapped_column(primary_key=True)
     member_id: Mapped[int] = mapped_column(ForeignKey("members.member_id"), nullable = False)
     trainer_id: Mapped[int] = mapped_column(ForeignKey("trainers.trainer_id"), nullable = False)
-    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.room_id"), nullable = False)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.room_id"))
     date: Mapped[date] = mapped_column(Date, nullable=False)
     start_time: Mapped[time] = mapped_column(Time, nullable=False)
     end_time: Mapped[time] = mapped_column(Time, nullable=False)
-    status: Mapped[Status] = mapped_column(Enum(Status), default = Status.BOOKED, nullable = False)
+    status: Mapped[PTStatus] = mapped_column(Enum(PTStatus), default = PTStatus.BOOKED, nullable = False)
 
 
 

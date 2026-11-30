@@ -1,20 +1,23 @@
+import enum
 from datetime import date
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text, func
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
 
 
+class MaintenanceStatus(enum.Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in progress"
+    RESOLVED = "resolved"
+
+
 class MaintenanceLog(Base):
-    """One reported issue for one piece of equipment, tracked until resolved."""
 
     __tablename__ = "maintenance_logs"
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('OPEN', 'IN_PROGRESS', 'RESOLVED')", name="ck_maintenance_status"
-        ),
         CheckConstraint(
             "resolved_date IS NULL OR resolved_date >= reported_date",
             name="ck_maintenance_dates",
@@ -27,10 +30,10 @@ class MaintenanceLog(Base):
     )
     issue_description: Mapped[str] = mapped_column(Text)
     reported_date: Mapped[date] = mapped_column(server_default=func.current_date())
-    status: Mapped[str] = mapped_column(String(20), default="OPEN")
-    resolved_date: Mapped[Optional[date]]  # stays NULL until the issue is resolved
+    status: Mapped[MaintenanceStatus] = mapped_column(Enum(MaintenanceStatus), default=MaintenanceStatus.OPEN, nullable=False)
+    resolved_date: Mapped[Optional[date]]
 
     equipment: Mapped["Equipment"] = relationship()
 
     def __repr__(self):
-        return f"<MaintenanceLog {self.log_id} equipment={self.equipment_id} {self.status}>"
+        return f"<MaintenanceLog {self.log_id} equipment={self.equipment_id} {self.status.value}>"
