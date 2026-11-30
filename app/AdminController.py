@@ -45,7 +45,7 @@ class AdminController:
             Equipment: (Equipment.equipment_id, lambda r: (
                 f"Equipment ID: {r.equipment_id} | Name: {r.name} | "
                 f"Status: {r.status.value} | Room: {r.room.name}")),
-            MaintenanceLog: (MaintenanceLog.reported_date, lambda r: (
+            MaintenanceLog: (MaintenanceLog.log_id, lambda r: (
                 f"Log ID: {r.log_id} | Equipment: {r.equipment.equipment_id} ({r.equipment.name}) | "
                 f"Room: {r.equipment.room.name} | Issue: {r.issue_description} | "
                 f"Reported: {r.reported_date} | Status: {r.status.value}")),
