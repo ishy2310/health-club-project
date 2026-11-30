@@ -16,4 +16,4 @@ class GroupFitnessClass(Base):
     )
 
 	def __repr__(self):
-		return f"<GroupFitnessClass {self.class_id} {self.class_name!r}>"
+		return f"<GroupFitnessClass {self.class_id} {self.name!r}>"

@@ -1,219 +1,84 @@
-from models import Bill, ClassSession, GroupFitnessClass, PTSession, Payment, Room, Equipment
-from models.Payment import Status as PaymentStatus, Method as PaymentMethod
-from sqlalchemy import create_engine, update, select
-from sqlalchemy.orm import sessionmaker
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
+
+from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
+
+from models.Bill import Bill, BillStatus as BillStatus
+from models.ClassSession import ClassSession, CapacityStatus
+from models.Equipment import Equipment
+from models.GroupFitnessClass import GroupFitnessClass
+from models.MaintenanceLog import MaintenanceLog, MaintenanceStatus as MaintenanceStatus
+from models.Member import Member
+from models.Payment import Payment, PaymentStatus as PaymentStatus, Method as PaymentMethod
+from models.PTSession import PTSession, PTStatus as PTStatus
+from models.Room import Room
+from models.Trainer import Trainer
 
 
 class AdminController:
 
-    def __init__(engine):
+    def __init__(self, engine):
         self.Session = sessionmaker(bind=engine)
+        self.info = {
+            GroupFitnessClass: (GroupFitnessClass.class_id, lambda r: (
+                f"Class ID: {r.class_id} | Name: {r.name} | "
+                f"Description: {r.description} | Capacity: {r.capacity}")),
+            ClassSession: (ClassSession.session_id, lambda r: (
+                f"Session ID: {r.session_id} | Class: {r.fitness_class.name} | "
+                f"Trainer ID: {r.trainer_id} | Room ID: {r.room_id} | Date: {r.date} | "
+                f"Start: {r.start_time} | End: {r.end_time} | Capacity: {r.capacity} | "
+                f"Status: {r.class_session_status.value}")),
+            PTSession: (PTSession.pt_id, lambda r: (
+                f"PT ID: {r.pt_id} | Member ID: {r.member_id} | Trainer ID: {r.trainer_id} | "
+                f"Room ID: {r.room_id} | Date: {r.date} | Start: {r.start_time} | "
+                f"End: {r.end_time} | Status: {r.status.value}")),
+            Bill: (Bill.bill_id, lambda r: (
+                f"Bill ID: {r.bill_id} | Member ID: {r.member_id} | Date: {r.date} | "
+                f"Total: ${r.total:.2f} | Status: {r.status.value} | Payments: {len(r.payments)} "
+                f"(${sum((p.amount for p in r.payments if p.status == PaymentStatus.COMPLETED), Decimal('0')):.2f} completed)")),
+            Payment: (Payment.payment_id, lambda r: (
+                f"Payment ID: {r.payment_id} | Bill ID: {r.bill_id} | Amount: ${r.amount:.2f} | "
+                f"Method: {r.method.value} | Date: {r.date} | Status: {r.status.value}")),
+            Trainer: (Trainer.trainer_id, lambda r: f"Trainer ID: {r.trainer_id} | Name: {r.first_name} {r.last_name}"),
+            Member: (Member.member_id, lambda r: f"Member ID: {r.member_id} | Name: {r.first_name} {r.last_name}"),
+            Equipment: (Equipment.equipment_id, lambda r: (
+                f"Equipment ID: {r.equipment_id} | Name: {r.name} | "
+                f"Status: {r.status.value} | Room: {r.room.name}")),
+            MaintenanceLog: (MaintenanceLog.reported_date, lambda r: (
+                f"Log ID: {r.log_id} | Equipment: {r.equipment.equipment_id} ({r.equipment.name}) | "
+                f"Room: {r.equipment.room.name} | Issue: {r.issue_description} | "
+                f"Reported: {r.reported_date} | Status: {r.status.value}")),
+        }
 
-    # Class management
-        # Define new classes
-    def createNewFitnessClass(self, session, class_name, class_description, class_capacity):
-        new_class = GroupFitnessClass(name = class_name, description = class_description,capacity = class_capacity,)
-        session.add(new_class)
-
-    def createNewClassSession(self, session, fitness_class_id, class_capacity):
-        new_class_session = ClassSession(class_id = fitness_class_id, capacity= class_capacity,)
-        session.add(new_class_session)
-        # trainer_id = class_trainer_id, room_id= class_room_id,
-
-        # Assign Trainers/Rooms/Time to classes + Update Schedules
-    def assignTrainer(self, session, class_session_id, class_trainer_id):
-        session.execute(update(ClassSession).where(ClassSession.session_id == class_session_id).values(trainer_id=class_trainer_id))
-
-    def assignClassSessionRoom(self, session, class_session_id, class_room_id):
-        session.execute(
-            update(ClassSession).where(ClassSession.session_id == class_session_id).values(room_id=class_room_id))
-
-            # Room Booking: Assign rooms for session OR CLASSES
-    def assignPTSessionRoom(self, session, PT_session_id, class_room_id):
-        session.execute(update(PTSession).where(PTSession.pt_id == PT_session_id).values(room_id=class_room_id))
-
-    def assignTime(self, session, class_session_id,class_date, class_start_time, class_end_time):
-        session.execute(update(ClassSession).where(ClassSession.session_id == class_session_id).values(date=class_date, start_time=class_start_time, end_time=class_end_time))
-
-    def assignTime(class_session_id, class_start_time, class_end_time):
-        update(class_session_table).where(class_session_table.c.session_id == class_session_id).values(start_time=class_start_time, end_time = class_end_time)
-
-    
-    # Billing and Payment
-
-        # Generate bills
-    def createBill(self, session, bill_total, bill_date):
-        new_bill = Bill(total = bill_total, date=bill_date)
-        session.add(new_bill)
-
-        # Add line items
-
-        # record payments
-    def createPayment(self, session, payment_bill_id, payment_method, payment_amount, payment_date):
-        new_bill = Payment(member_id = bill_member_id, total = bill_total, date=bill_date)
-        session.add(new_bill)
-
-    # Simulate status update
-    def updateBillStatus(self, session, payment_bill_id, bill_status):
-        session.execute(update(Bill) .where(Bill.bill_id == payment_bill_id).values(status=bill_status))
-    
-    # Equipement Maintenance
-    def createMaintenanceLog(self, session, equipment_id, issue_description):
-        new_log = MaintenanceLog(equipment_id=equipment_id, issue_description=issue_description)
-        session.add(new_log)
-
-    def assignEquipmentRoom(self, session, equipment_id, room_id):
-        session.execute(
-            update(Equipment)
-            .where(Equipment.equipment_id == equipment_id)
-            .values(room_id=room_id)
-        )
-
-    # Print out information
-        # Print out all Fitness Classes
-    def printAllFitnessClasses(self, session):
-        fitness_classes = session.scalars(select(GroupFitnessClass)).all()
-        print(f"\n=== Group Fitness Classes ({len(fitness_classes)}) ===")
-        if not fitness_classes:
+    def printAll(self, session, model, title, where=None):
+        query = select(model).order_by(self.info[model][0])
+        if where is not None:
+            query = query.where(where)
+        rows = session.scalars(query).all()
+        print(f"\n=== {title} ({len(rows)}) ===")
+        if not rows:
             print("(none)")
-        for fc in fitness_classes:
-            print(f"Class ID:    {fc.class_id}\nName:        {fc.name}\nDescription: {fc.description}\nCapacity:    {fc.capacity}\n")
-    
-        # Print out all class sessions
-    def printAllClassSessions(self,session):
-        class_sessions = session.scalars(select(ClassSession)).all()
-        print(f"\n=== Class Sessions ({len(class_sessions)}) ===")
-        if not class_sessions:
-            print("(none)")
-        for cs in class_sessions:
-            print(f"Session ID: {cs.session_id}\nClass ID:   {cs.class_id}\nTrainer ID: {cs.trainer_id}\nRoom ID:    {cs.room_id}\nDate:       {cs.date}\nStart:      {cs.start_time}\nEnd:        {cs.end_time}\nCapacity:   {cs.capacity}\nStatus:     {cs.class_session_status.value}\n")
+        for row in rows:
+            print(self.info[model][1](row))
+        return rows
 
-        #Print out all ptsessions
-    def printAllPTSessions(self, session):
-        pt_sessions = session.scalars(select(PTSession)).all()
-        print(f"\n=== PT Sessions ({len(pt_sessions)}) ===")
-        if not pt_sessions:
-            print("(none)")
-        for pt in pt_sessions:
-            print(f"  PT ID:      {pt.pt_id}\nMember ID:  {pt.member_id}\nTrainer ID: {pt.trainer_id}\nRoom ID:    {pt.room_id}\nDate:       {pt.date}\nStart:      {pt.start_time}\nEnd:        {pt.end_time}\nStatus:     {pt.status.value}\n")
-        
-        # Print out all  bills
-    def printAllBills(self,session):
-        bills = session.scalars(select(Bill)).all()
-        print(f"\n=== Bills ({len(bills)}) ===")
-        if not bills:
-            print("  (none)")
-        for bill in bills:
-            # Prints every column, since I haven't seen your Bill model
-            for col in bill.__table__.columns:
-                print(f"  {col.name}: {getattr(bill, col.name)}")
-            print()
+    def printOne(self, session, model, row_id):
+        row = session.get(model, row_id)
+        print(self.info[model][1](row) if row else f"\nNothing found with id {row_id}.")
+        return row
 
-        #Print out payments 
-    def printAllPayments(self,session):
-        payments = session.scalars(select(Payment)).all()
-        print(f"\n=== Payments ({len(payments)}) ===")
-        if not payments:
-            print("  (none)")
-        for payment in payments:
-            # Prints every column, since I haven't seen your Payment model
-            for col in payment.__table__.columns:
-                print(f"  {col.name}: {getattr(payment, col.name)}")
-            print()
+    def save(self, session, model, message, row_id=None, **values):
+        if row_id is None:
+            session.add(model(**values))
+        else:
+            row = session.get(model, row_id)
+            for key in values:
+                setattr(row, key, values[key])
+        session.commit()
+        print(message)
 
-        # print out specific bills    
-    def printBill(self,session, bill_id):
-        bill = session.get(Bill, bill_id)
-        if bill is None:
-            print(f"\nBill with id {bill_id} not found.")
-            return None
-        print(f"\n=== Bill {bill_id} ===")
-        for col in bill.__table__.columns:
-            print(f"  {col.name}: {getattr(bill, col.name)}")
-        return bill
-
-        # print out specific payments
-    def printPayment(self,session, payment_id):
-        payment = session.get(Payment, payment_id)
-        if payment is None:
-            print(f"\nPayment with id {payment_id} not found.")
-            return None
-        print(f"\n=== Payment {payment_id} ===")
-        for col in payment.__table__.columns:
-            print(f"  {col.name}: {getattr(payment, col.name)}")
-        return payment
-
-        # print out specific class sessions
-    def printClassSession(self,session, class_session_id):
-        cs = session.get(ClassSession, class_session_id)
-        if cs is None:
-            print(f"\nClass session with id {class_session_id} not found.")
-            return None
-        print(f"\n=== Class Session {class_session_id} ===")
-        print(f"Session ID: {cs.session_id}\nClass ID:   {cs.class_id}\nTrainer ID: {cs.trainer_id}\nRoom ID:    {cs.room_id}\nDate:       {cs.date}\nStart:      {cs.start_time}\nEnd:        {cs.end_time}\nCapacity:   {cs.capacity}\nStatus:     {cs.class_session_status.value}")
-        return cs
-
-        # print out specific fitness classes
-    def printFitnessClass(self,session, fitness_class_id):
-        fc = session.get(GroupFitnessClass, fitness_class_id)
-        if fc is None:
-            print(f"\nFitness class with id {fitness_class_id} not found.")
-            return None
-        print(f"\n=== Group Fitness Class {fitness_class_id} ===")
-        print(f"  Class ID:    {fc.class_id}\nName:        {fc.name}\nDescription: {fc.description}\nCapacity:    {fc.capacity}")
-        return fc
-
-        # print out specific ptsessions
-    def printPTSession(self,session, pt_session_id):
-        pt = session.get(PTSession, pt_session_id)
-        if pt is None:
-            print(f"\nPT session with id {pt_session_id} not found.")
-            return None
-
-        print(f"\n=== PT Session {pt_session_id} ===")
-        print(f"  PT ID:      {pt.pt_id}\nMember ID:  {pt.member_id}\nTrainer ID: {pt.trainer_id}\nRoom ID:    {pt.room_id}\nDate:       {pt.date}\nStart:      {pt.start_time}\nEnd:        {pt.end_time}\nStatus:     {pt.status.value}")
-       
-        return pt
-
-    def printMaintenanceLogsByStatus(self, session, status, title):
-        logs = session.scalars(select(MaintenanceLog).where(MaintenanceLog.status == status).order_by(MaintenanceLog.reported_date)).all()
-
-        print(f"\n=== {title} ({len(logs)}) ===")
-        if not logs:
-            print("(none)")
-        for log in logs:
-            eq = log.equipment
-            print(
-                f"Log ID:      {log.log_id}\n"
-                f"Equipment:   {eq.equipment_id} ({getattr(eq, 'name', 'unnamed')})\n"
-                f"Room ID:     {eq.room_id}\n"
-                f"Issue:       {log.issue_description}\n"
-                f"Reported:    {log.reported_date}\n"
-                f"Status:      {log.status}\n"
-            )
-
-    def printAllBills(self, session):
-        bills = session.scalars(select(Bill).order_by(Bill.bill_id)).all()
-        print(f"\n=== Bills ({len(bills)}) ===")
-        if not bills:
-            print("(none)")
-        for bill in bills:
-            print(
-                f"Bill ID:   {bill.bill_id}\n"
-                f"Member ID: {bill.member_id}\n"
-                f"Date:      {bill.date}\n"
-                f"Total:     ${bill.total:.2f}\n"
-                f"Status:    {bill.status.value}"
-            )
-            if bill.payments:
-                paid = sum(p.amount for p in bill.payments if p.status.value == "completed")
-                print(f"Payments:  {len(bill.payments)} (${paid:.2f} completed)")
-            print()
-
-    # Helper functions
     def checkInput(self, valid_inputs):
-        """Prompt until the user enters an integer found in valid_inputs."""
         while True:
             try:
                 choice = int(input(": "))
@@ -225,377 +90,278 @@ class AdminController:
                 continue
             return choice
 
-    def checkDbInput(self, session, model):
-        """Prompt until the user enters an id that exists in the given model's table."""
-        while True:
-            try:
-                choice = int(input(": "))
-            except ValueError:
-                print("Please enter a valid option.")
-                continue
-            if session.get(model, choice) is None:
-                print("Please enter a valid option.")
-                continue
-            return choice
+    def pick(self, session, model, title, question, where=None):
+        rows = self.printAll(session, model, title, where)
+        if not rows:
+            return None
+        print(question)
+        return self.checkInput({getattr(r, self.info[model][0].key) for r in rows})
 
-    def isRoomAssigned(self, session, room_id, check_date, start_time, end_time):
-        for model in (PTSession, ClassSession):
-            conflict = select(model).where(
-                model.room_id == room_id,
-                model.date == check_date,
-                model.start_time < end_time,
-                model.end_time > start_time,
-            )
-            if session.scalars(conflict.limit(1)).first():
+    def choose(self, items, label=None):
+        items = list(items)
+        for i, item in enumerate(items, start=1):
+            print(f"  {i}. {label(item) if label else item.name.replace('_', ' ').title()}")
+        return items[self.checkInput(set(range(1, len(items) + 1))) - 1]
+
+    def menu(self, title, options):
+        print(f"\n=== {title} ===\n")
+        for i, option in enumerate(options, start=1):
+            print(f"{i}. {option}")
+        choice = self.checkInput(set(range(1, len(options) + 1)))
+        if choice == len(options):
+            print(f"\n=== {options[-1]} ===\n")
+            return None
+        return choice
+
+    def read(self, prompt, kind):
+        text = input(prompt).strip()
+        try:
+            if kind == "date":
+                return datetime.strptime(text, "%Y-%m-%d").date()
+            if kind == "time":
+                return datetime.strptime(text, "%H:%M").time()
+            if kind == "int":
+                value = int(text)
+                if value < 1:
+                    print("\nValue must be at least 1.")
+                    return None
+                return value
+            value = Decimal(text)
+            if not value.is_finite() or value < 0 or (value == 0 and kind == "money"):
+                print("\nAmount must be positive." if kind == "money" else "\nAmount can't be negative.")
+                return None
+            return value.quantize(Decimal("0.01"))
+        except (ValueError, InvalidOperation):
+            print(f"\nInvalid {kind}.")
+            return None
+
+    def roomTaken(self, session, room_id, check_date, start, end, ignore=None):
+        checks = [
+            (PTSession, PTSession.pt_id, PTSession.status, PTStatus.CANCELLED),
+            (ClassSession, ClassSession.session_id, ClassSession.class_session_status, CapacityStatus.CANCELLED)]
+        for model, id_col, status_col, cancelled in checks:
+            query = select(model).where(
+                model.room_id == room_id, model.date == check_date,
+                model.start_time < end, model.end_time > start, status_col != cancelled)
+            if isinstance(ignore, model):
+                query = query.where(id_col != getattr(ignore, id_col.key))
+            if session.scalars(query.limit(1)).first() is not None:
                 return True
         return False
 
-    def getAvailableRooms(self, session, class_session_id=None, pt_session_id=None):
-        if class_session_id is not None:
-            target = session.get(ClassSession, class_session_id)
-        else:
-            target = session.get(PTSession, pt_session_id)
+    def pickRoom(self, session, target=None):
+        rooms = session.scalars(select(Room).order_by(Room.room_id)).all()
+        if target is not None:
+            rooms = [r for r in rooms if not self.roomTaken(
+                session, r.room_id, target.date, target.start_time, target.end_time, target)]
+        if not rooms:
+            print("\nNo rooms are available.")
+            return None
+        print("\n=== Which room would you like to assign? ===")
+        return self.choose(rooms, lambda r: f"{r.name} ({r.type.value})").room_id
 
-        all_rooms = session.scalars(select(Room).order_by(Room.room_id)).all()
-        return [
-            room for room in all_rooms
-            if not self.isRoomAssigned(
-                session, room.room_id, target.date, target.start_time, target.end_time
-            )
-        ]
-
-
-    def printMaintenanceLogsByStatus(self, session, status, title):
-        logs = session.scalars(
-            select(MaintenanceLog)
-            .where(MaintenanceLog.status == status)
-            .order_by(MaintenanceLog.reported_date)
-        ).all()
-
-        print(f"\n=== {title} ({len(logs)}) ===")
-        if not logs:
-            print("(none)")
-        for log in logs:
-            eq = log.equipment
-            print(
-                f"Log ID:      {log.log_id}\n"
-                f"Equipment:   {eq.equipment_id} ({getattr(eq, 'name', 'unnamed')})\n"
-                f"Room ID:     {eq.room_id}\n"
-                f"Issue:       {log.issue_description}\n"
-                f"Reported:    {log.reported_date}\n"
-                f"Status:      {log.status}\n"
-            )
-
-    def printAllEquipment(self, session):
-        equipment = session.scalars(select(Equipment).order_by(Equipment.equipment_id)).all()
-        print(f"\n=== Equipment ({len(equipment)}) ===")
-        if not equipment:
-            print("(none)")
-        for eq in equipment:
-            print(f"  {eq.equipment_id}: {getattr(eq, 'name', 'unnamed')} (Room ID: {eq.room_id})")
-
-    # Menus
-        # Main Menu
-    def adminMenu(session):
-        valid_inputs = {1, 2, 3, 4, 5}
-
+    def adminMenu(self, session):
         while True:
-            print("\n=== Admin Menu ===")
-            print("\n1. Room Booking\n2. Equipment Maintenance\n3. Class Management\n4. Billing & Payment\n5. Return to Homepage")
+            choice = self.menu("Admin Menu", [
+                "Room Booking", "Equipment Maintenance", "Class Management",
+                "Billing & Payment", "Return to Homepage"])
+            if choice is None:
+                return True
+            screens = [self.roomBooking, self.equipmentMaintenance, self.classManagement, self.billingPayment]
+            screens[choice - 1](session)
 
-            choice = self.checkInput(valid_inputs)
-
-            match choice:
-                case 1:
-                    self.roomBooking(session)
-                case 2:
-                    self.billingPayment(session)
-                case 3:
-                    self.classManagement(session)
-                case 4:
-                    self.equipementManagement(session)
-                case 5:
-                    return True
-
-    # Room Booking
-    def roomBooking(session):
-        valid_inputs = {1, 2, 3}
-
-        print("\n=== Room Booking Menu ===")
-        print("\n1. PT Session\n2. Group Fitness Class\n3. Return to Admin Menu")
-
-        choice = self.checkInput(valid_inputs)
-
-        match choice:
-            case 1:
-                print("\n=== Which PT Session would you like to assign a room to? ===")
-                self.printAllPTSessions(session)
-                selected = self.checkDbInput(session, PTSession)
-
-                available_rooms = self.getAvailableRooms(session, pt_session_id=selected)
-                if not available_rooms:
-                    print("No rooms are available at that time for that session.")
-                    return None
-
-                print("\n=== Which Room would you like to assign? ===")
-                for room in available_rooms:
-                    print(f"  {room.room_id}: {room.name}")
-
-                room_choice = self.checkInput({room.room_id for room in available_rooms})
-
-                self.assignPTSessionRoom(session, selected, room_choice)
-                session.commit()
-                print("\nRoom assigned.")
+    def roomBooking(self, session):
+        while True:
+            choice = self.menu("Room Booking Menu", [
+                "PT Session", "Group Fitness Class", "Return to Admin Menu"])
+            if choice is None:
                 return True
 
-            case 2:
-                print("\n=== Which Group Fitness Session would you like to assign a room to? ===")
-                self.printAllClassSessions(session)
-                selected = self.checkDbInput(session, ClassSession)
+            model = PTSession if choice == 1 else ClassSession
+            title = "PT Sessions" if choice == 1 else "Class Sessions"
+            where = PTSession.status == PTStatus.BOOKED if choice == 1 else ClassSession.date.is_not(None)
+            selected = self.pick(session, model, title, "Which session would you like to assign a room to?", where)
+            if selected is None:
+                continue
 
-                available_rooms = self.getAvailableRooms(session, class_session_id=selected)
-                if not available_rooms:
-                    print("No rooms are available at that time for that session.")
-                    return None
+            target = session.get(model, selected)
+            room_id = self.pickRoom(session, target)
+            if room_id is None:
+                continue
+            self.save(session, model, "\nRoom assigned.", selected, room_id=room_id)
 
-                print("\n=== Which Room would you like to assign? ===")
-                for room in available_rooms:
-                    print(f"  {room.room_id}: {room.name}")
-
-                room_choice = self.checkInput({room.room_id for room in available_rooms})
-
-                self.assignClassSessionRoom(session, selected, room_choice)
-                session.commit()
-                print("\nRoom assigned.")
+    def classManagement(self, session):
+        while True:
+            choice = self.menu("Class Management Menu", [
+                "Create a new fitness class", "Create a new class session",
+                "Update class session", "Return to Admin Menu"])
+            if choice is None:
                 return True
 
-            case 3:
-                print("\n=== Returning to Admin Menu ===\n")
+            if choice == 1:
+                print("\n=== New Fitness Class ===")
+                name = input("Class name: ").strip()
+                description = input("Class description: ").strip()
+                capacity = self.read("Class capacity: ", "int")
+                if capacity is None:
+                    continue
+                if not name:
+                    print("\nName is required.")
+                    continue
+                if session.scalars(select(GroupFitnessClass).where(GroupFitnessClass.name == name)).first():
+                    print("\nA class with that name already exists.")
+                    continue
+                self.save(session, GroupFitnessClass, "\nFitness class created.",
+                          name=name, description=description, capacity=capacity)
+
+            elif choice == 2:
+                print("\n=== New Class Session ===")
+                class_id = self.pick(session, GroupFitnessClass, "Group Fitness Classes",
+                                     "Which class is this session for?")
+                if class_id is None:
+                    continue
+                capacity = session.get(GroupFitnessClass, class_id).capacity
+                self.save(session, ClassSession, "\nClass session created.",
+                          class_id=class_id, capacity=capacity)
+
+            else:
+                print("\n=== Update Class Session ===")
+                session_id = self.pick(session, ClassSession, "Class Sessions",
+                                       "Which session would you like to update?")
+                if session_id is None:
+                    continue
+
+                print("\n1. Assign trainer\n2. Set date and time\n3. Back")
+                sub = self.checkInput({1, 2, 3})
+
+                if sub == 1:
+                    trainer_id = self.pick(session, Trainer, "Trainers", "Which trainer?")
+                    if trainer_id is None:
+                        continue
+                    self.save(session, ClassSession, "\nTrainer assigned.", session_id, trainer_id=trainer_id)
+
+                elif sub == 2:
+                    class_date = self.read("Date (YYYY-MM-DD): ", "date")
+                    if class_date is None:
+                        continue
+                    start = self.read("Start time (HH:MM): ", "time")
+                    if start is None:
+                        continue
+                    end = self.read("End time (HH:MM): ", "time")
+                    if end is None:
+                        continue
+                    if end <= start:
+                        print("\nEnd time must be after start time.")
+                        continue
+
+                    current = session.get(ClassSession, session_id)
+                    if current.room_id is not None and self.roomTaken(
+                            session, current.room_id, class_date, start, end, current):
+                        print("\nThe session's current room is already booked at that time. "
+                              "Pick a different time or reassign the room first.")
+                        continue
+                    self.save(session, ClassSession, "\nTime updated.", session_id,
+                              date=class_date, start_time=start, end_time=end)
+
+    def equipmentMaintenance(self, session):
+        while True:
+            choice = self.menu("Equipment Maintenance Menu", [
+                "Create Maintenance Log", "View Open and In-Progress Logs",
+                "Assign Equipment to Room", "Return to Admin Menu"])
+            if choice is None:
                 return True
 
+            if choice == 1:
+                print("\n=== New Maintenance Log ===")
+                equipment_id = self.pick(session, Equipment, "Equipment", "Which equipment has an issue?")
+                if equipment_id is None:
+                    continue
+                issue = input("Describe the issue: ").strip()
+                if not issue:
+                    print("\nAn issue description is required.")
+                    continue
+                self.save(session, MaintenanceLog, "\nMaintenance log created.",
+                          equipment_id=equipment_id, issue_description=issue,
+                          status=MaintenanceStatus.OPEN, reported_date=datetime.now().date())
 
-    # Class Management
-    def classManagement(session):
-        valid_inputs = {1,2,3,4}
+            elif choice == 2:
+                self.printAll(session, MaintenanceLog, "Broken Equipment (Open Logs)",
+                              MaintenanceLog.status == MaintenanceStatus.OPEN)
+                self.printAll(session, MaintenanceLog, "Equipment Under Repair",
+                              MaintenanceLog.status == MaintenanceStatus.IN_PROGRESS)
 
+            else:
+                equipment_id = self.pick(session, Equipment, "Equipment", "Which equipment would you like to move?")
+                if equipment_id is None:
+                    continue
+                room_id = self.pickRoom(session)
+                if room_id is None:
+                    continue
+                self.save(session, Equipment, "\nEquipment assigned to room.", equipment_id, room_id=room_id)
+
+    def billingPayment(self, session):
         while True:
-            print("\n=== Class Management Menu ===")
-            print("\n1. Create a new fitness class\n2. Create a new class session\n3. Update class session\n4. Return to Admin Menu")
+            choice = self.menu("Billing and Payment Menu", [
+                "Create bill", "Create payment", "Update payment status",
+                "Update bill status", "Return to Admin Menu"])
+            if choice is None:
+                return True
 
-            choice = self.checkInput(valid_inputs)
+            if choice == 1:
+                print("\n=== New Bill ===")
+                member_id = self.pick(session, Member, "Members", "Which member is this bill for?")
+                if member_id is None:
+                    continue
+                total = self.read("Bill total: ", "money0")
+                if total is None:
+                    continue
+                bill_date = self.read("Date (YYYY-MM-DD): ", "date")
+                if bill_date is None:
+                    continue
+                self.save(session, Bill, "\nBill created.", member_id=member_id,
+                          total=total, date=bill_date, status=BillStatus.PENDING)
 
-            match choice:
-                case 1:
-                    print("\n=== New Fitness Class ===")
-                    try:
-                        class_name = input("Class name: ").strip()
-                        class_description = input("Class description: ").strip()
-                        class_capacity = int(input("Class capacity: "))
-                    except ValueError:
-                        print("\nInvalid input: capacity must be a number.")
-                        continue
+            elif choice == 2:
+                print("\n=== New Payment ===")
+                bill_id = self.pick(session, Bill, "Bills", "Which bill is this payment for?")
+                if bill_id is None:
+                    continue
+                bill = session.get(Bill, bill_id)
+                if bill.status == BillStatus.CANCELLED:
+                    print("\nThat bill is cancelled and can't be paid.")
+                    continue
 
-                    if not class_name or class_capacity <= 0:
-                        print("\nName is required and capacity must be positive.")
-                        continue
+                counted = sum((p.amount for p in bill.payments
+                               if p.status in (PaymentStatus.COMPLETED, PaymentStatus.PENDING)), Decimal("0"))
+                balance = bill.total - counted
+                if balance <= 0:
+                    print("\nThat bill is already fully covered by payments.")
+                    continue
+                print(f"\nRemaining balance: ${balance:.2f}")
 
-                    self.createNewFitnessClass(session, class_name, class_description, class_capacity)
-                    session.commit()
-                    print("\nFitness class created.")
+                amount = self.read("Payment amount: ", "money")
+                if amount is None:
+                    continue
+                if amount > balance:
+                    print("\nPayment can't be more than the remaining balance.")
+                    continue
 
-                case 2:
-                    print("\n=== New Class Session ===")
-                    self.printAllFitnessClasses(session)
-                    print("Which class is this session for?")
-                    fitness_class_id = self.checkDbInput(session, GroupFitnessClass)
+                print("\nPayment method:")
+                method = self.choose(PaymentMethod)
+                pay_date = self.read("Date (YYYY-MM-DD): ", "date")
+                if pay_date is None:
+                    continue
+                self.save(session, Payment, "\nPayment created.", bill_id=bill_id,
+                          method=method, amount=amount, date=pay_date)
 
-                    try:
-                        class_capacity = int(input("Session capacity: "))
-                    except ValueError:
-                        print("\nInvalid input: capacity must be a number.")
-                        continue
-
-                    self.createNewClassSession(session, fitness_class_id, class_capacity)
-                    session.commit()
-                    print("\nClass session created.")
-
-                case 3:
-                    print("\n=== Update Class Session ===")
-                    self.printAllClassSessions(session)
-                    print("Which session would you like to update?")
-                    session_id = self.checkDbInput(session, ClassSession)
-
-                    print("\n1. Assign trainer\n2. Set date and time\n3. Back")
-                    sub = self.checkInput({1, 2, 3})
-
-                    if sub == 1:
-                        try:
-                            trainer_id = int(input("Trainer ID: "))
-                        except ValueError:
-                            print("\nInvalid input.")
-                            continue
-                        self.assignTrainer(session, session_id, trainer_id)
-                        session.commit()
-                        print("\nTrainer assigned.")
-
-                    elif sub == 2:
-                        try:
-                            class_date = datetime.strptime(input("Date (YYYY-MM-DD): "), "%Y-%m-%d").date()
-                            start = datetime.strptime(input("Start time (HH:MM): "), "%H:%M").time()
-                            end = datetime.strptime(input("End time (HH:MM): "), "%H:%M").time()
-                        except ValueError:
-                            print("\nInvalid date/time format.")
-                            continue
-                        if end <= start:
-                            print("\nEnd time must be after start time.")
-                            continue
-                        self.assignTime(session, session_id, class_date, start, end)
-                        session.commit()
-                        print("\nTime updated.")
-
-                case 4:
-                    print("\n=== Returning to Admin Menu ===\n")
-                    return True
-    
-    def equipmentMaintenance(session):
-        valid_inputs = {1,2,3,4}
-
-        while True:
-            print("\n=== Equipment Maintenance Menu ===")
-            print("\n1. Create Maintenance Log\n2. View all Equipement By Status\n3. Assign Equipement to Room\n4. Return to Admin Menu")
-
-            choice = self.checkInput(valid_inputs)
-
-            match choice:
-                case 1:
-                    print("\n=== New Maintenance Log ===")
-                    self.printAllEquipment(session)
-                    equipment_id = self.checkDbInput(session, Equipment)
-
-                    issue = input("Describe the issue: ").strip()
-                    if not issue:
-                        print("\nAn issue description is required.")
-                        continue
-
-                    self.createMaintenanceLog(session, equipment_id, issue)
-                    session.commit()
-                    print("\nMaintenance log created.")
-
-                case 2:
-                    print("\n=== Open Logs ===")
-
-                    self.printMaintenanceLogsByStatus(session, "OPEN", "Broken Equipment")
-
-                    rint("\n=== Equipment Under Repair ===")
-
-                    self.printMaintenanceLogsByStatus(session, "IN_PROGRESS", "Equipment Under Repair")
-
-                case 3:
-                    print("\n=== Which equipment would you like to move? ===")
-                    self.printAllEquipment(session)
-                    equipment_id = self.checkDbInput(session, Equipment)
-
-                    rooms = session.scalars(select(Room).order_by(Room.room_id)).all()
-                    if not rooms:
-                        print("\nNo rooms exist yet.")
-                        continue
-
-                    print("\n=== Which room would you like to assign it to? ===")
-                    for room in rooms:
-                        print(f"  {room.room_id}: {room.name} ({room.type.value})")
-
-                    room_id = self.checkInput({room.room_id for room in rooms})
-
-                    self.assignEquipmentRoom(session, equipment_id, room_id)
-                    session.commit()
-                    print("\nEquipment assigned to room.")
-
-                case 4:
-                        print("\n=== Returning to Admin Menu ===\n")
-                        return True
-
-    def billingPayment(session):
-        valid_inputs = {1,2,3,4,5}
-
-        while True:
-            print("\n=== Billing and Payment Menu ===")
-            print("\n1. Create bills\n2. Create payment\n3. Update Payment Status\n4. Update Bill Status\n5. Return to Admin Menu")
-
-            choice = self.checkInput(valid_inputs)
-
-            match choice:
-                case 1:
-                    print("\n=== New Bill ===")
-
-                    try:
-                        bill_total = int(input("Bill Total "))
-                        bill_date = datetime.strptime(input("Date (YYYY-MM-DD): "), "%Y-%m-%d").date()
-
-                    except ValueError:
-                        print("\nInvalid input.")
-                        continue
-
-                    self.createBill(session, bill_total, bill_date)
-                    session.commit()
-
-                case 2:
-                    print("\n=== New Payment ===")
-
-                    try:
-                        self.printAllBills(session)
-                        payment_bill_id = self.checkDbInput(session, Bill)
-                        payment_amount = int(input("Payment Amount "))
-
-                        print("\nPayment method:")
-                        payment_method = self.chooseEnum(PaymentMethod)
-                        payment_date = datetime.strptime(input("Date (YYYY-MM-DD): "), "%Y-%m-%d").date()
-
-                        amount = int(input("Payment Amount "))
-                        if amount is None:
-                            continue
-
-
-                    except ValueError:
-                        print("\nInvalid input.")
-                        continue
-
-                    self.createPayment(session, payment_bill_id, payment_method, payment_amount, payment_date)
-                    session.commit()
-
-                case 3:
-                    print("\n=== Update Payment Status ===")
-                    if not self.hasRows(session, Payment):
-                        print("\nNo payments exist yet.")
-                        continue
-
-                    self.printAllPayments(session)
-                    print("Which payment would you like to update?")
-                    payment_id = self.checkDbInput(session, Payment)
-
-                    print("\nNew status:")
-                    new_status = self.chooseEnum(PaymentStatus)
-
-                    self.updatePaymentStatus(session, payment_id, new_status)
-                    session.commit()
-                    print("\nPayment status updated.")
-
-                case 4:
-                    print("\n=== Update Bill Status ===")
-                    if not self.hasRows(session, Bill):
-                        print("\nNo bills exist yet.")
-                        continue
-
-                    self.printAllBills(session)
-                    print("Which bill would you like to update?")
-                    bill_id = self.checkDbInput(session, Bill)
-
-                    print("\nNew status:")
-                    new_status = self.chooseEnum(BillStatus)
-
-                    self.updateBillStatus(session, bill_id, new_status)
-                    session.commit()
-                    print("\nBill status updated.")
-
-                case 5:
-                        print("\n=== Returning to Admin Menu ===\n")
-                        return True
+            else:
+                model = Payment if choice == 3 else Bill
+                statuses = PaymentStatus if choice == 3 else BillStatus
+                word = "Payment" if choice == 3 else "Bill"
+                print(f"\n=== Update {word} Status ===")
+                row_id = self.pick(session, model, word + "s", f"Which {word.lower()} would you like to update?")
+                if row_id is None:
+                    continue
+                print("\nNew status:")
+                new_status = self.choose(statuses)
+                self.save(session, model, f"\n{word} status updated.", row_id, status=new_status)

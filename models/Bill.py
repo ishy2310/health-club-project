@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
 
-class Status(enum.Enum):
+class BillStatus(enum.Enum):
 	PAID = "paid"
 	PENDING  = "pending"
 	CANCELLED = "cancelled"
@@ -21,9 +21,9 @@ class Bill(Base):
 
 	bill_id: Mapped[int] = mapped_column(primary_key = True)
 	member_id: Mapped[int] = mapped_column(ForeignKey("members.member_id"), nullable = False)
-	status: Mapped[Status] = mapped_column(Enum(Status), nullable = False)
+	status: Mapped[BillStatus] = mapped_column(Enum(BillStatus), nullable = False)
 	total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, nullable=False)
-	date: Mapped[Date] = mapped_column(Date, nullable = False)
+	date: Mapped[date] = mapped_column(Date, nullable = False)
 
 	payments: Mapped[list["Payment"]] = relationship(back_populates="bill")
 	
@@ -31,4 +31,4 @@ class Bill(Base):
 
 
 	def __repr__(self):
-		return f"<Bill {self.bill_id} m={self.member_id} {self.total_amount} {self.status.value}>"
+		return f"<Bill {self.bill_id} m={self.member_id} {self.total} {self.status.value}>"
