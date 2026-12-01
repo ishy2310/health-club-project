@@ -14,6 +14,11 @@ class PaymentStatus(enum.Enum):
     FAILED = "FAILED"
     REFUNDED = "REFUNDED"
 
+class Method(enum.Enum):
+    CREDIT = "credit"
+    DEBIT = "debit"
+    CASH = "cash"
+
 class Payment(Base):
     __tablename__= "payments"
     __table_args__ = (CheckConstraint("amount > 0", name="amount_positive"),)
@@ -23,6 +28,7 @@ class Payment(Base):
     status: Mapped[PaymentStatus] = mapped_column(Enum(PaymentStatus), default=PaymentStatus.PENDING, nullable=False)
     date: Mapped[Date] = mapped_column(Date, server_default=func.now(), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    method: Mapped[Method] = mapped_column(Enum(Method), nullable=False)
 
     bill: Mapped["Bill"] = relationship(back_populates="payments")
 
