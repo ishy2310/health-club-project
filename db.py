@@ -8,7 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     #"postgresql+psycopg2://shreyahkarthik@localhost:5432/fitness_club",
-     "postgresql+psycopg2://postgres:postgres@localhost:5432/fitness_club",
+    #"postgresql+psycopg2://postgres@localhost:5432/fitness_club",
 )
 
 engine = create_engine(DATABASE_URL, echo=True)
