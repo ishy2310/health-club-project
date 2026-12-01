@@ -6,7 +6,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
 
-class SessionStatus(enum.Enum):
+class CapacityStatus(enum.Enum):
+    OPEN = "OPEN"
+    FULL = "FULL"
     BOOKED = "BOOKED"
     CANCELLED = "CANCELLED"
     COMPLETED = "COMPLETED"
@@ -22,7 +24,7 @@ class ClassSession(Base):
     start_time: Mapped[time] = mapped_column(Time, nullable=True)
     end_time: Mapped[time] = mapped_column(Time, nullable=True)
     capacity: Mapped[int] = mapped_column(nullable = False)
-    status: Mapped[SessionStatus] = mapped_column(Enum(SessionStatus), default = SessionStatus.BOOKED, nullable = False)
+    class_session_status: Mapped[CapacityStatus] = mapped_column(Enum(CapacityStatus), default = CapacityStatus.BOOKED, nullable = False)
 
     fitness_class: Mapped["GroupFitnessClass"] = relationship(back_populates="sessions")
     trainer: Mapped["Trainer"] = relationship(backref="class_sessions")
