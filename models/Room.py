@@ -6,8 +6,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db import Base
 
 class Type(enum.Enum):
-	STUDIO = "studio"
-	TRAINING = "training"
+	STUDIO = "STUDIO"
+	TRAINING = "TRAINING"
 
 class Room(Base):
 	__tablename__ = "rooms"

@@ -8,11 +8,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
 
-class Status(enum.Enum):
-    PENDING = "pending"
-    COMPLETED = "completed"
-    FAILED = "failed"
-    REFUNDED = "refunded"
+class PaymentStatus(enum.Enum):
+    PENDING = "PENDING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    REFUNDED = "REFUNDED"
 
 class Payment(Base):
     __tablename__= "payments"
@@ -20,7 +20,7 @@ class Payment(Base):
 
     payment_id: Mapped[int] = mapped_column(primary_key = True)
     bill_id: Mapped[int] = mapped_column(ForeignKey("bills.bill_id"), nullable = False)
-    status: Mapped[Status] = mapped_column(Enum(Status), default=Status.PENDING, nullable=False)
+    status: Mapped[PaymentStatus] = mapped_column(Enum(PaymentStatus), default=PaymentStatus.PENDING, nullable=False)
     date: Mapped[Date] = mapped_column(Date, server_default=func.now(), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
