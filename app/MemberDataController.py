@@ -9,6 +9,7 @@ from app.AdminController import AdminController
 from models.FitnessGoal import FitnessGoal
 from models.HealthMetric import HealthMetric
 from models.Member import Member
+from datetime import date, datetime
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -99,12 +100,6 @@ class MemberDataController(AdminController):
         print(f"\nWelcome back, {member.first_name}.")
         return member.member_id
 
-    def trainerMenu(self, session):
-        while True:
-            choice = self.menu("Trainer Menu", ["Member Lookup", "Return to Homepage"])
-            if choice is None:
-                return True
-            self.memberLookup(session)
 
     # ---------- Member: User Registration ----------
 
@@ -276,8 +271,8 @@ class MemberDataController(AdminController):
             print("\nNothing entered, so no entry was recorded.")
             return
         self.save(session, HealthMetric, "\nHealth metrics recorded.", member_id=member_id,
-                  height_cm=height, weight_kg=weight, heart_rate=heart_rate,
-                  body_fat_pct=body_fat)
+            recorded_at=datetime.now(), height_cm=height, weight_kg=weight,
+            heart_rate=heart_rate, body_fat_pct=body_fat)
 
     def viewHistory(self, session, member_id):
         rows = session.scalars(

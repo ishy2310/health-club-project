@@ -9,9 +9,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db import Base
 
 class BillStatus(enum.Enum):
-	PAID = "paid"
-	PENDING  = "pending"
-	CANCELLED = "cancelled"
+	PAID = "PAID"
+	PENDING  = "PENDING"
+	CANCELLED = "CANCELLED"
 
 
 class Bill(Base):

@@ -8,11 +8,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db import Base
 
 class WeekDay(enum.Enum):
-	MONDAY = "monday"
-	TUESDAY = "tuesday"
-	WEDNESDAY = "wednesday"
-	THURSDAY = "thursday"
-	FRIDAY = "friday"
+	MONDAY = "MONDAY"
+	TUESDAY = "TUESDAY"
+	WEDNESDAY = "WEDNESDAY"
+	THURSDAY = "THURSDAY"
+	FRIDAY = "FRIDAY"
 
 class TrainerAvailability(Base):
 	__tablename__ = "trainer_availabilities"

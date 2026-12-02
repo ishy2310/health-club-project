@@ -6,6 +6,7 @@ from app.AdminController import AdminController
 from app.MemberController import MemberController
 from app.MemberDataController import MemberDataController
 from app.Seed import seed_database
+from app.TrainerController import TrainerController
 
 
 def reset_database():
@@ -22,6 +23,7 @@ def main():
     member = MemberController(engine)
     member_data = MemberDataController(engine)
 
+    trainer = TrainerController(engine)
 
     while (True):
         valid_inputs = {1,2,3, 4}
@@ -44,8 +46,8 @@ def main():
                     if member_id is not None:
                         member.memberMenu(session, member_id)
             case 2:
-                with member.Session() as session:
-                    member.trainerMenu(session)
+                with trainer.Session() as session:
+                    trainer.trainerMenu(session, 1)
             case 3:
                 with admin.Session() as session:
                     admin.adminMenu(session)
