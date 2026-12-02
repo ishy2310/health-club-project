@@ -6,9 +6,9 @@ from models.ClassSession import ClassSession, CapacityStatus
 from models.Member import Member
 from models.HealthMetric import HealthMetric
 from models.FitnessGoal import FitnessGoal
+from app.MemberDataController import MemberDataController
 
-
-class TrainerController(AdminController):
+class TrainerController(MemberDataController):
 
     def __init__(self, engine):
         super().__init__(engine)
@@ -28,7 +28,7 @@ class TrainerController(AdminController):
             elif choice == 2:
                 self.viewSchedule(session, trainer_id)
             elif choice == 3:
-                self.lookupMember(session)
+                self.memberLookup(session)
 
 #Set availibility 
     def setAvailability(self, session, trainer_id):
@@ -91,48 +91,3 @@ class TrainerController(AdminController):
             print(f"Class #{c.session_id} | {c.date} {c.start_time}-{c.end_time} | "
                   f"{c.fitness_class.name} | Room: {c.room.name}")
 
-#Member Lookup
-    def lookupMember(self, session):
-        print("\n=== Member Lookup ===")
-        name = input("Search by name (case-insensitive): ").strip().lower()
-        if not name:
-            return
-
-        members = session.scalars(
-            select(Member).where(
-                (func.lower(Member.first_name).contains(name))
-                | (func.lower(Member.last_name).contains(name))
-            )
-        ).all()
-
-        if not members:
-            print(f"\nNo members match '{name}'.")
-            return
-
-        for m in members:
-            print(f"\n--- {m.first_name} {m.last_name} (ID {m.member_id}) ---")
-
-            latest_metric = session.scalars(
-                select(HealthMetric)
-                .where(HealthMetric.member_id == m.member_id)
-                .order_by(HealthMetric.recorded_at.desc())
-                .limit(1)
-            ).first()
-            if latest_metric:
-                print(f"  Latest Metric: {latest_metric.recorded_at} | "
-                      f"Weight={latest_metric.weight_kg}kg | "
-                      f"Heart Rate={latest_metric.heart_rate} | "
-                      f"Body Fat={latest_metric.body_fat_pct}%")
-            else:
-                print("  Latest Metric: (none)")
-
-            goal = session.scalars(
-                select(FitnessGoal).where(
-                    FitnessGoal.member_id == m.member_id,
-                    FitnessGoal.status == "active"
-                )
-            ).first()
-            if goal:
-                print(f"  Active Goal: {goal.goal_type} -> {goal.target_value}")
-            else:
-                print("  Active Goal: (none)")

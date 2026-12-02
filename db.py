@@ -11,7 +11,7 @@ DATABASE_URL = os.getenv(
     #"postgresql+psycopg2://postgres@localhost:5432/fitness_club",
 )
 
-engine = create_engine(DATABASE_URL, echo=True)
+engine = create_engine(DATABASE_URL, echo=False)
 SessionLocal = sessionmaker(bind=engine)
 
 

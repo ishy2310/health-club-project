@@ -4,6 +4,7 @@ from db import Base, SessionLocal, engine
 import models
 from app.AdminController import AdminController
 from app.MemberController import MemberController
+from app.MemberDataController import MemberDataController
 from app.Seed import seed_database
 from app.TrainerController import TrainerController
 
@@ -20,6 +21,8 @@ def main():
     
     admin = AdminController(engine)
     member = MemberController(engine)
+    member_data = MemberDataController(engine)
+
     trainer = TrainerController(engine)
 
     while (True):
@@ -39,7 +42,9 @@ def main():
         match(choice):
             case 1:
                 with member.Session() as session:
-                    member.memberMenu(session, 1)
+                    member_id = member.memberEntry(session)
+                    if member_id is not None:
+                        member.memberMenu(session, member_id)
             case 2:
                 with trainer.Session() as session:
                     trainer.trainerMenu(session, 1)
