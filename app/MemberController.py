@@ -9,10 +9,12 @@ from models.Room import Room
 from models.Trainer import Trainer
 from models.TrainerAvailability import TrainerAvailability, WeekDay
 from app.MemberDataController import MemberDataController
+from app.ClassRegistrationController import ClassRegistrationController
 
 
 
-class MemberController(MemberDataController):
+
+class MemberController(ClassRegistrationController):
 
     def __init__(self, engine):
         super().__init__(engine)
@@ -83,15 +85,18 @@ class MemberController(MemberDataController):
         while True:
             choice = self.menu("Member Menu", [
                 "Profile Management", "Health History",
-                "PT Session Scheduling", "Return to Homepage"])
+                "PT Session Scheduling", "Group Class Registration",
+                "Return to Homepage"])
             if choice is None:
                 return True
             if choice == 1:
                 self.profileManagement(session, member_id)
             elif choice == 2:
                 self.healthHistory(session, member_id)
-            else:
+            elif choice == 3:
                 self.ptSessionScheduling(session, member_id)
+            else:
+                self.groupClassRegistration(session, member_id)
 
 
     def ptSessionScheduling(self, session, member_id):
