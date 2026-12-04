@@ -7,11 +7,20 @@ from app.MemberController import MemberController
 from app.MemberDataController import MemberDataController
 from app.Seed import seed_database
 from app.TrainerController import TrainerController
+from models.HealthMetric import create_member_view
+from models.ClassSession import create_capacity_trigger
+from sqlalchemy import text
 
 
 def reset_database():
+
+    with engine.connect() as conn:
+        conn.execute(text("DROP VIEW IF EXISTS member_latest_metric_view CASCADE;"))
+        conn.commit()
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    create_member_view(engine)
+    create_capacity_trigger(engine)
 
 def main():
     reset_database()

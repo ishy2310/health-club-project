@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
@@ -34,4 +34,19 @@ class HealthMetric(Base):
 
     def __repr__(self):
         return f"<HealthMetric {self.metric_id} member={self.member_id}>"
-    
+
+
+# --- The View Creation Function ---
+def create_member_view(engine):
+    with engine.connect() as conn:
+        conn.execute(text("""
+            CREATE OR REPLACE VIEW member_latest_metric_view AS
+            SELECT m.member_id, m.first_name, m.last_name, 
+                   hm.weight_kg AS latest_weight, hm.heart_rate AS latest_heart_rate
+            FROM members m
+            LEFT JOIN health_metrics hm ON m.member_id = hm.member_id
+            WHERE hm.recorded_at = (
+                SELECT MAX(recorded_at) FROM health_metrics WHERE member_id = m.member_id
+            );
+        """))
+        conn.commit()

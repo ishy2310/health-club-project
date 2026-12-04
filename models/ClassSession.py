@@ -5,6 +5,7 @@ from sqlalchemy import Date, Time, Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
+from sqlalchemy import text
 
 class CapacityStatus(enum.Enum):
     OPEN = "OPEN"
@@ -32,3 +33,45 @@ class ClassSession(Base):
 
     def __repr__(self):
         return f"<ClassSession {self.session_id} class={self.class_id} {self.date} {self.start_time}>"
+
+
+def create_capacity_trigger(engine):
+    with engine.connect() as conn:
+        #Creating trigger function
+        conn.execute(text("""
+            CREATE OR REPLACE FUNCTION check_class_capacity()
+            RETURNS TRIGGER AS $$
+            DECLARE
+                current_enrollment_count INTEGER;
+                max_capacity INTEGER;
+            BEGIN
+                -- Count current enrollments
+                SELECT COUNT(*) INTO current_enrollment_count 
+                FROM class_enrollments 
+                WHERE session_id = NEW.session_id AND status = 'ENROLLED';
+                
+                -- Get max capacity
+                SELECT capacity INTO max_capacity 
+                FROM class_sessions 
+                WHERE session_id = NEW.session_id;
+                
+                -- If full, update the status
+                IF current_enrollment_count >= max_capacity THEN
+                    UPDATE class_sessions 
+                    SET class_session_status = 'FULL' 
+                    WHERE session_id = NEW.session_id;
+                END IF;
+                
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql;
+        """))
+        
+        conn.execute(text("""
+            DROP TRIGGER IF EXISTS trigger_update_class_capacity ON class_enrollments;
+            CREATE TRIGGER trigger_update_class_capacity
+            AFTER INSERT ON class_enrollments
+            FOR EACH ROW
+            EXECUTE FUNCTION check_class_capacity();
+        """))
+        conn.commit()
