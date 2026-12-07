@@ -1,5 +1,8 @@
 # Health & Fitness Club Management System
 
+# Link to Video Demo
+https://youtu.be/SFY0ZfPF9tA
+
 ## Setup (run this to get the same dependencies)
 
 1. Clone the repo
